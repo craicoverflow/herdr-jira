@@ -490,6 +490,17 @@ export function rankProjects(projects, q) {
   return list.map((p, i) => ({ p, i, r: rank(p) })).filter((x) => x.r >= 0).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
 }
 
+// What Enter (or Next) does on the setup project step: pick the highlighted
+// project, else keep the one already chosen, else move on without one. The last
+// matters on a site where the list fails or is empty (you can't create issues
+// anywhere): the step must never block the tabs step after it.
+export function projectStepEnter(projects, q, at, current) {
+  const pick = rankProjects(projects, q)[at];
+  if (pick) return { project: pick.key, skip: false };
+  if (current) return { project: current, skip: false };
+  return { project: null, skip: true };
+}
+
 // `size` rows of a long list kept around the highlighted one: { items, start,
 // before, after } (how many are cut off above and below).
 export function windowAround(list, at, size) {

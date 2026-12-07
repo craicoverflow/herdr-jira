@@ -231,11 +231,16 @@ export const setupMethods = {
     if (s.adding) {
       if (s.field === "name") s.tabJql.focus();
       else this.addTab(s, cx);
-    } else if (s.step === "project") {
-      const pick = M.rankProjects(s.projects, s.filter.value())[s.at];
-      if (pick) s.project = pick.key;
-      if (pick || s.project) this.setupNext(cx);
-    } else this.setupNext(cx);
+    } else if (s.step === "project") this.projectNext(s, cx);
+    else this.setupNext(cx);
+  },
+
+  // Enter or Next on the project step. With nothing to pick it moves on as Skip
+  // does, so a site where you can't create issues still reaches the tabs step.
+  projectNext(s, cx) {
+    const r = M.projectStepEnter(s.projects, s.filter.value(), s.at, s.project);
+    s.project = r.project;
+    this.setupNext(cx, r.skip);
   },
 
   setupKey(k, cx) {
@@ -362,7 +367,8 @@ export function setupSheet(view, t, card, cx) {
 
   const last = M.stepAfter(s.steps, s.step) === null;
   const first = M.stepAfter(s.steps, s.step, -1) === null;
-  const hint = s.step === "project" ? [["↑↓", "move"], ["⏎", "pick"]] : s.step === "site" ? [["↑↓", "move"], ["⏎", "use it"]] : [["e", "epics"], ["a", "add a tab"], ["⏎", "finish"]];
+  const nothingToPick = s.step === "project" && M.projectStepEnter(s.projects, s.filter.value(), s.at, s.project).skip;
+  const hint = s.step === "project" ? (nothingToPick ? [["⏎", "skip"]] : [["↑↓", "move"], ["⏎", "pick"]]) : s.step === "site" ? [["↑↓", "move"], ["⏎", "use it"]] : [["e", "epics"], ["a", "add a tab"], ["⏎", "finish"]];
   return card.child(head)
     .child(body)
     .when(Boolean(s.error), (el) => el.child(note(s.error, true)))
@@ -372,6 +378,5 @@ export function setupSheet(view, t, card, cx) {
       .when(!first, (el) => el.child(button(t, "jira-setup-back", { label: "Back", iconName: "chevron-left", kind: "ghost", onClick: (_e, cx) => { view.setupBack(cx); cx.notify(); } })))
       .child(button(t, "jira-setup-skip", { label: last ? "Skip this" : "Skip", kind: "ghost", onClick: (_e, cx) => { view.setupNext(cx, true); cx.notify(); } }))
       .child(button(t, "jira-setup-next", { label: last ? "Finish" : "Next", iconName: last ? "check" : "arrow-right", kind: "primary", busy: s.saving || s.siteBusy,
-        disabled: s.step === "project" && !s.project && M.rankProjects(s.projects, s.filter.value()).length === 0,
-        onClick: (_e, cx) => { if (s.step === "project" && (!s.project || s.filter.value())) s.project = M.rankProjects(s.projects, s.filter.value())[s.at]?.key ?? null; view.setupNext(cx); cx.notify(); } })));
+        onClick: (_e, cx) => { if (s.step === "project") view.projectNext(s, cx); else view.setupNext(cx); cx.notify(); } })));
 }
