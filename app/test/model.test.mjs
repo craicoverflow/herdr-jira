@@ -346,6 +346,19 @@ test("rankProjects puts exact and prefix key matches first, then names", () => {
   assert.deepEqual(M.rankProjects(null, "a"), []);
 });
 
+test("projectStepEnter picks the highlighted project, keeps the chosen one, or moves on without one", () => {
+  const ps = [{ key: "WEB", name: "Storefront" }, { key: "API", name: "Web services" }];
+  assert.deepEqual(M.projectStepEnter(ps, "", 1, null), { project: "API", skip: false });
+  assert.deepEqual(M.projectStepEnter(ps, "api", 0, "WEB"), { project: "API", skip: false });
+  // Nothing matches what was typed, but one was chosen before: keep it.
+  assert.deepEqual(M.projectStepEnter(ps, "zzz", 0, "WEB"), { project: "WEB", skip: false });
+  // Nothing to pick (the list failed, is empty, is still loading, or nothing
+  // matches): move on so the tabs step can still be reached.
+  assert.deepEqual(M.projectStepEnter(null, "", 0, null), { project: null, skip: true });
+  assert.deepEqual(M.projectStepEnter([], "", 0, null), { project: null, skip: true });
+  assert.deepEqual(M.projectStepEnter(ps, "zzz", 0, null), { project: null, skip: true });
+});
+
 test("windowAround keeps the highlight in view and counts what is cut", () => {
   const list = Array.from({ length: 20 }, (_, i) => i);
   assert.deepEqual(M.windowAround(list, 0, 7), { items: [0, 1, 2, 3, 4, 5, 6], start: 0, before: 0, after: 13 });
